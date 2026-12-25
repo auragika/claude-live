@@ -170,6 +170,6 @@ func main() {
 	mux.HandleFunc("GET /events", needKey(key, hub.events))
 	mux.HandleFunc("GET /open", open(key))
 	mux.Handle("GET /", http.FileServerFS(web))
-	log.Printf("Claude Live: http://localhost:%s", *port)
+	log.Printf("Claude Live: http://127.0.0.1:%s", *port)
 	log.Fatal(http.Serve(ln, localOnly(*port, mux)))
 }

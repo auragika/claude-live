@@ -1,7 +1,7 @@
 #!/bin/sh
 # Start, stop or restart Claude Live. Usage: ./live.sh [start|stop|restart]
 cd "$(dirname "$0")" || exit 1
-url=http://localhost:4577
+url=http://127.0.0.1:4577 # not "localhost", which can also mean ::1, a port this server does not hold
 
 running() { [ -f server.pid ] && ps -p "$(cat server.pid)" -o comm= 2>/dev/null | grep -q claude-live; }
 

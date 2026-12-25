@@ -2,7 +2,7 @@
 Local page that shows, live and animated, what every Claude Code session on this Mac is doing.
 
 ## Run and test
-- `./live.sh` starts it and opens http://localhost:4577 in Chrome. Also `./live.sh stop` and `./live.sh restart`.
+- `./live.sh` starts it and opens http://127.0.0.1:4577 in Chrome. Also `./live.sh stop` and `./live.sh restart`.
 - `go test ./...`. For page edits: `go run . -dev -port 4578` serves `web/` from disk.
 
 ## Files

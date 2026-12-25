@@ -17,7 +17,7 @@ You need Go 1.24 or newer and Claude Code. It is made for and tested on macOS.
 ```sh
 git clone https://github.com/auragika/claude-live.git
 cd claude-live
-./live.sh          # builds, starts and opens http://localhost:4577 in Chrome
+./live.sh          # builds, starts and opens http://127.0.0.1:4577 in Chrome
 ./live.sh stop
 ```
 
