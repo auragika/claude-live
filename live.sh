@@ -19,7 +19,10 @@ start() {
     running || { cat server.log; exit 1; }
   fi
   echo "Running at $url"
-  [ -n "$NO_OPEN" ] || open -a "Google Chrome" $url
+  [ -n "$NO_OPEN" ] && return
+  # Go through a file only this account can read: a key on the command line would show in ps.
+  (umask 077; rm -f .open.html; printf '<!DOCTYPE html><meta http-equiv="refresh" content="0;url=%s/open?key=%s">' "$url" "$(cat .key)" >.open.html)
+  open -a "Google Chrome" .open.html
 }
 
 case "${1:-start}" in

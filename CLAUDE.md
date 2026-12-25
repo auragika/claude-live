@@ -17,6 +17,6 @@ Local page that shows, live and animated, what every Claude Code session on this
 ## Hard rules
 - The repo and the demo are public: screenshots and examples use the made-up demo sessions, never real ones.
 - Read-only: never write to `~/.claude`, and never read the `.key` files in `~/.claude/sessions`.
-- Stay on 127.0.0.1 with the host check. Prompts and commands on this page are private.
+- Stay on 127.0.0.1 with the host check and the key (`.key`, never commit it) on `/events`. Prompts and commands on this page are private.
 - Session text goes into the page with `textContent` only, never `innerHTML`.
 - Go standard library only; no outside fonts or scripts.

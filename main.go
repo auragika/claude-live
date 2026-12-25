@@ -3,6 +3,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -87,12 +89,58 @@ func localOnly(port string, next http.Handler) http.Handler {
 	})
 }
 
+const cookieName = "claude_live_key"
+
+// loadKey returns the secret that opens the page, making it on the first run. Only this
+// user account can read the file, just like the transcripts the page shows. It survives
+// restarts so that open tabs reconnect.
+func loadKey(path string) (string, error) {
+	if data, err := os.ReadFile(path); err == nil && len(data) >= 26 {
+		return string(data), os.Chmod(path, 0o600)
+	}
+	key := rand.Text()
+	_ = os.Remove(path) // a leftover file could have looser permissions
+	return key, os.WriteFile(path, []byte(key), 0o600)
+}
+
+func sameKey(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+
+// needKey guards the session data: other accounts on this computer can reach the port too.
+func needKey(key string, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie(cookieName); err != nil || !sameKey(c.Value, key) {
+			http.Error(w, "open this page with ./live.sh", http.StatusForbidden)
+			return
+		}
+		next(w, r)
+	}
+}
+
+// open swaps the key in the address for a cookie.
+func open(key string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !sameKey(r.URL.Query().Get("key"), key) {
+			http.Error(w, "wrong key", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: key, Path: "/", MaxAge: 365 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
+}
+
 func main() {
 	port := flag.String("port", "4577", "port on 127.0.0.1")
 	dev := flag.Bool("dev", false, "serve web/ from disk, for editing the page")
+	keyFile := flag.String("key-file", ".key", "file that holds the key for opening the page")
 	flag.Parse()
 
 	home, err := os.UserHomeDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	key, err := loadKey(*keyFile)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -120,7 +168,8 @@ func main() {
 		web = os.DirFS("web")
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /events", hub.events)
+	mux.HandleFunc("GET /events", needKey(key, hub.events))
+	mux.HandleFunc("GET /open", open(key))
 	mux.Handle("GET /", http.FileServerFS(web))
 	log.Printf("Claude Live: http://localhost:%s", *port)
 	log.Fatal(http.Serve(ln, localOnly(*port, mux)))

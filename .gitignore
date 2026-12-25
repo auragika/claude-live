@@ -2,3 +2,5 @@ claude-live
 server.log
 server.pid
 .DS_Store
+.key
+.open.html

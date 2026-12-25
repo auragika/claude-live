@@ -102,6 +102,37 @@ func TestSnapshotStates(t *testing.T) {
 	}
 }
 
+func TestKeyGuardsSessionData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".key")
+	key, err := loadKey(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 {
+		t.Fatalf("key file mode %v", info.Mode())
+	}
+	if again, _ := loadKey(path); again != key {
+		t.Fatal("the key must survive a restart")
+	}
+	data := needKey(key, func(w http.ResponseWriter, r *http.Request) {})
+	get := func(h http.HandlerFunc, url string, c *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", url, nil)
+		if c != nil {
+			r.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		h(rec, r)
+		return rec
+	}
+	if get(data, "/events", nil).Code != 403 || get(data, "/events", &http.Cookie{Name: cookieName, Value: "guess"}).Code != 403 || get(open(key), "/open?key=guess", nil).Code != 403 {
+		t.Fatal("session data served without the key")
+	}
+	opened := get(open(key), "/open?key="+key, nil)
+	if opened.Code != 303 || get(data, "/events", opened.Result().Cookies()[0]).Code != 200 {
+		t.Fatal("the right key must open the page")
+	}
+}
+
 func TestLocalOnly(t *testing.T) {
 	h := localOnly("4577", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	for host, want := range map[string]int{"localhost:4577": 200, "127.0.0.1:4577": 200, "evil.example:4577": 403} {
