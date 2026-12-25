@@ -91,15 +91,14 @@ func localOnly(port string, next http.Handler) http.Handler {
 
 const cookieName = "claude_live_key"
 
-// loadKey returns the secret that opens the page, making it on the first run. Only this
-// user account can read the file, just like the transcripts the page shows. It survives
-// restarts so that open tabs reconnect.
-func loadKey(path string) (string, error) {
-	if data, err := os.ReadFile(path); err == nil && len(data) >= 26 {
-		return string(data), os.Chmod(path, 0o600)
-	}
+// newKey makes the secret that opens the page and saves it where only this user account can
+// read it, just like the transcripts the page shows. Each start gets a new one. Call it only
+// once the port is ours: live.sh waits for the file before it sends the key to that port.
+func newKey(path string) (string, error) {
 	key := rand.Text()
-	_ = os.Remove(path) // a leftover file could have looser permissions
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return "", err // a leftover file could have looser permissions
+	}
 	return key, os.WriteFile(path, []byte(key), 0o600)
 }
 
@@ -125,7 +124,7 @@ func open(key string) http.HandlerFunc {
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: key, Path: "/", MaxAge: 365 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: key, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}
 }
@@ -140,10 +139,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	key, err := loadKey(*keyFile)
-	if err != nil {
-		log.Fatal(err)
-	}
 	watcher := NewWatcher(filepath.Join(home, ".claude"), home)
 	hub := &Hub{changed: make(chan struct{})}
 	refresh := func() {
@@ -153,6 +148,10 @@ func main() {
 	}
 
 	ln, err := net.Listen("tcp", "127.0.0.1:"+*port)
+	if err != nil {
+		log.Fatal(err)
+	}
+	key, err := newKey(*keyFile)
 	if err != nil {
 		log.Fatal(err)
 	}

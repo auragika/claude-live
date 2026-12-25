@@ -25,8 +25,8 @@ cd claude-live
 
 - It only reads the files Claude Code keeps in `~/.claude`. It never writes to them.
 - It answers on this computer only, and refuses requests made through any other host name.
-- It needs a key that only your user account can read, so other accounts on the computer can't see your sessions. `live.sh`
-  handles that; opening the address by hand works once the key has been used in that browser.
+- It needs a key that only your user account can read, so other accounts on the computer can't see your sessions. The key
+  changes at every start, and `live.sh` opens the page with it.
 - It loads nothing from the internet and sends nothing out.
 
 The page does show your prompts and commands, so think before you share your screen.

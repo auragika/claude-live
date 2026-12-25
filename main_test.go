@@ -104,15 +104,15 @@ func TestSnapshotStates(t *testing.T) {
 
 func TestKeyGuardsSessionData(t *testing.T) {
 	path := filepath.Join(t.TempDir(), ".key")
-	key, err := loadKey(path)
+	key, err := newKey(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 {
 		t.Fatalf("key file mode %v", info.Mode())
 	}
-	if again, _ := loadKey(path); again != key {
-		t.Fatal("the key must survive a restart")
+	if again, _ := newKey(path); again == key {
+		t.Fatal("each start must get a new key")
 	}
 	data := needKey(key, func(w http.ResponseWriter, r *http.Request) {})
 	get := func(h http.HandlerFunc, url string, c *http.Cookie) *httptest.ResponseRecorder {

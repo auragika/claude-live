@@ -4,7 +4,7 @@
   "Pause motion" stops everything and starts from the system's reduced-motion setting.
 - Public repo: github.com/auragika/claude-live (MIT). Demo page built into the auragika site by `site/build.mjs`.
 - Waiting on Anurag: merge auragika/auragika PR #28, then run Actions → Deploy; merge the portfolio and profile PRs.
-- `/events` needs the key in `.key` (made on first run); `live.sh` opens the page with it.
+- `/events` needs the key in `.key` (new at every start, so old tabs need `live.sh` after a restart); `live.sh` opens the page with it.
 - Does not start at login; run `./live.sh` after a reboot.
 - Claude Code's file formats are undocumented, so an update could change them. Written against 2.1.358.
 - Transcript timing: a tool's start is on disk in about 0.2 s, but its "finished" record waits for the end of Claude's

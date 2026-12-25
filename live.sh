@@ -13,10 +13,11 @@ stop() {
 start() {
   if ! running; then
     go build -o claude-live . || exit 1
+    rm -f .key # the server writes a new one once it holds the port
     nohup ./claude-live >server.log 2>&1 &
     echo $! >server.pid
-    for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fs -o /dev/null $url/ && break; sleep 0.5; done
-    running || { cat server.log; exit 1; }
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s .key ] && break; running || break; sleep 0.5; done
+    running && [ -s .key ] || { cat server.log; rm -f server.pid; exit 1; }
   fi
   echo "Running at $url"
   [ -n "$NO_OPEN" ] && return
