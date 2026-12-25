@@ -1,0 +1,6 @@
+/* Only on the website version. */
+.demo-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text-2); }
+.demo-note strong { color: var(--text); }
+.demo-note .btn { flex: none; }
+.by { font-weight: 500; font-size: .85rem; color: var(--text-2); }
+@media (max-width: 640px) { .demo-note { flex-direction: column; align-items: stretch; } .by { display: none; } }

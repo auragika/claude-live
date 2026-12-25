@@ -1,0 +1,30 @@
+#!/bin/sh
+# Start, stop or restart Claude Live. Usage: ./live.sh [start|stop|restart]
+cd "$(dirname "$0")" || exit 1
+url=http://localhost:4577
+
+running() { [ -f server.pid ] && ps -p "$(cat server.pid)" -o comm= 2>/dev/null | grep -q claude-live; }
+
+stop() {
+  if running; then kill "$(cat server.pid)" && sleep 0.5; echo "Stopped."; fi
+  rm -f server.pid
+}
+
+start() {
+  if ! running; then
+    go build -o claude-live . || exit 1
+    nohup ./claude-live >server.log 2>&1 &
+    echo $! >server.pid
+    for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fs -o /dev/null $url/ && break; sleep 0.5; done
+    running || { cat server.log; exit 1; }
+  fi
+  echo "Running at $url"
+  [ -n "$NO_OPEN" ] || open -a "Google Chrome" $url
+}
+
+case "${1:-start}" in
+  start) start ;;
+  stop) stop ;;
+  restart) stop; start ;;
+  *) echo "Usage: ./live.sh [start|stop|restart]"; exit 1 ;;
+esac
